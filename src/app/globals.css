@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #05040a;
+  --bg-deep: #0b0814;
+  --surface: rgba(18, 14, 32, 0.72);
+  --surface-2: rgba(32, 26, 54, 0.45);
+  --border-subtle: rgba(168, 152, 255, 0.18);
+  --text-primary: #f4f0ff;
+  --text-muted: #9792b5;
+  --accent: #c4a6ff;
+  --accent-2: #6ef3ff;
+  --gold: #e8c872;
+  --glow: rgba(196, 166, 255, 0.35);
+}
+
+@theme inline {
+  --color-background: var(--bg-void);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-instrument);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(
+      ellipse 120% 80% at 50% -20%,
+      rgba(98, 56, 180, 0.35),
+      transparent 55%
+    ),
+    radial-gradient(ellipse 80% 50% at 100% 30%, rgba(37, 201, 255, 0.12), transparent 45%),
+    var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.glass-panel {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset, 0 24px 80px -32px rgba(0, 0, 0, 0.75);
+}
+
+.noise:before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.cosmic-ring {
+  background: conic-gradient(
+    from 200deg,
+    rgba(110, 243, 255, 0.15),
+    rgba(196, 166, 255, 0.25),
+    rgba(232, 200, 114, 0.12),
+    rgba(110, 243, 255, 0.15)
+  );
+  filter: blur(0.5px);
+}
