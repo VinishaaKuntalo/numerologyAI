@@ -6,6 +6,7 @@ import { buildChart, nextPersonalYearTransitions } from "@/lib/numerology";
 import { forecastRequestSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
@@ -31,10 +32,16 @@ export async function POST(req: Request) {
     let aiWeekly: string | null = null;
     let aiDaily: string | null = null;
     try {
-      [aiWeekly, aiDaily] = await Promise.all([
-        generateStructuredInsight({ ragBlock: bundle.ragBlock, focus: "weekly" }),
-        generateStructuredInsight({ ragBlock: bundle.ragBlock, focus: "daily" }),
-      ]);
+      if (body.aiMode === "off") {
+        /* no OpenAI */
+      } else if (body.aiMode === "weekly_only") {
+        aiWeekly = await generateStructuredInsight({ ragBlock: bundle.ragBlock, focus: "weekly" });
+      } else {
+        [aiWeekly, aiDaily] = await Promise.all([
+          generateStructuredInsight({ ragBlock: bundle.ragBlock, focus: "weekly" }),
+          generateStructuredInsight({ ragBlock: bundle.ragBlock, focus: "daily" }),
+        ]);
+      }
     } catch {
       aiWeekly = null;
       aiDaily = null;

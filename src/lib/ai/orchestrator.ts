@@ -73,17 +73,23 @@ export async function generateStructuredInsight(params: {
         ? "Write a weekly energetic weather report (3 paragraphs) anchored in personal year/month tones."
         : "Write a concise daily note (120–180 words) keyed to personal day + life path.";
 
-  const res = await openai.chat.completions.create({
-    model: process.env.OPENAI_CHAT_MODEL ?? "gpt-4o-mini",
-    temperature: 0.75,
-    messages: [
-      { role: "system", content: ORACLE_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `${focusInstruction}\n\nCONTEXT:\n${params.ragBlock}`,
-      },
-    ],
-  });
+  const ms = Number(process.env.OPENAI_REQUEST_TIMEOUT_MS ?? "20000");
+  const timeoutMs = Number.isFinite(ms) && ms > 0 ? Math.min(ms, 120_000) : 20_000;
+
+  const res = await openai.chat.completions.create(
+    {
+      model: process.env.OPENAI_CHAT_MODEL ?? "gpt-4o-mini",
+      temperature: 0.75,
+      messages: [
+        { role: "system", content: ORACLE_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: `${focusInstruction}\n\nCONTEXT:\n${params.ragBlock}`,
+        },
+      ],
+    },
+    { signal: AbortSignal.timeout(timeoutMs) }
+  );
 
   return res.choices[0]?.message?.content?.trim() ?? "";
 }

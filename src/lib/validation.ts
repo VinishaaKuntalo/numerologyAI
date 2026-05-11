@@ -27,6 +27,8 @@ export const forecastRequestSchema = z.object({
   birthName: z.string().min(2),
   system: systemSchema.default("pythagorean"),
   horizonDays: z.number().int().min(7).max(90).default(30),
+  /** `weekly_only` avoids a second LLM call (faster, fits tight serverless limits). */
+  aiMode: z.enum(["off", "weekly_only", "full"]).default("full"),
 });
 
 export const compatibilityRequestSchema = z.object({

@@ -17,14 +17,36 @@ export default function ForecastPage() {
     ai: { weekly: string | null; daily: string | null };
   } | null>(null);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
-    const res = await fetch("/api/forecast", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName, birthDate, birthName, system, horizonDays: 90 }),
-    });
-    const json = await res.json();
-    setData({ timeline: json.timeline, ai: json.ai });
+    setLoadError(null);
+    try {
+      const res = await fetch("/api/forecast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName, birthDate, birthName, system, horizonDays: 90 }),
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let message = text.trim().slice(0, 280) || `Request failed (${res.status})`;
+        try {
+          const errBody = JSON.parse(text) as { error?: string };
+          if (errBody.error) message = errBody.error;
+        } catch {
+          /* gateway may return HTML/text */
+        }
+        throw new Error(message);
+      }
+      const json = JSON.parse(text) as {
+        timeline?: { label: string; theme: string }[];
+        ai: { weekly: string | null; daily: string | null };
+      };
+      setData({ timeline: json.timeline ?? [], ai: json.ai });
+    } catch (e) {
+      setData(null);
+      setLoadError(e instanceof Error ? e.message : "Request failed");
+    }
   }, [birthDate, birthName, displayName, system]);
 
   return (
@@ -56,6 +78,11 @@ export default function ForecastPage() {
           <Button variant="primary" onClick={() => void load()} className="sm:col-span-2">
             Generate window
           </Button>
+          {loadError ? (
+            <p className="text-sm text-red-400/90 sm:col-span-2" role="alert">
+              {loadError}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,25 @@ import { NumberRelationGraph } from "@/components/visualizations/number-relation
 import type { NumerologyChart } from "@/lib/numerology";
 import type { ForecastSlice } from "@/lib/numerology/cycles";
 
+async function readJsonResponse<T>(res: Response): Promise<T> {
+  const text = await res.text();
+  if (!res.ok) {
+    let message = text.trim().slice(0, 280) || `Request failed (${res.status})`;
+    try {
+      const errBody = JSON.parse(text) as { error?: string };
+      if (errBody.error) message = errBody.error;
+    } catch {
+      /* use plain text from gateway / edge */
+    }
+    throw new Error(message);
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(text.trim().slice(0, 200) || "Server returned non-JSON");
+  }
+}
+
 export function DestinyDashboardClient() {
   const [displayName, setDisplayName] = useState("Avery Vale");
   const [birthDate, setBirthDate] = useState("1991-07-14");
@@ -22,29 +41,66 @@ export function DestinyDashboardClient() {
   const [timeline, setTimeline] = useState<ForecastSlice[]>([]);
   const [insight, setInsight] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [forecastWarning, setForecastWarning] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
+    setForecastWarning(null);
     try {
-      const [chartRes, forecastRes] = await Promise.all([
-        fetch("/api/chart", {
+      const chartRes = await readJsonResponse<{ chart?: NumerologyChart; error?: string }>(
+        await fetch("/api/chart", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ displayName, birthDate, birthName, system }),
-        }).then((r) => r.json()),
-        fetch("/api/forecast", {
+        })
+      );
+      if (chartRes.chart) setChart(chartRes.chart);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const forecastRes = await readJsonResponse<{
+        timeline?: ForecastSlice[];
+        ai?: { weekly?: string | null };
+        error?: string;
+      }>(
+        await fetch("/api/forecast", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ displayName, birthDate, birthName, system, horizonDays: 60 }),
-        }).then((r) => r.json()),
-      ]);
-      if (chartRes.chart) setChart(chartRes.chart);
+          body: JSON.stringify({
+            displayName,
+            birthDate,
+            birthName,
+            system,
+            horizonDays: 60,
+            aiMode: "weekly_only",
+          }),
+        })
+      );
       if (forecastRes.timeline) setTimeline(forecastRes.timeline);
+      else setTimeline([]);
       if (forecastRes.ai?.weekly) setInsight(forecastRes.ai.weekly);
+      else setInsight(null);
+    } catch (e) {
+      setTimeline([]);
+      setInsight(null);
+      setForecastWarning(
+        e instanceof Error ? e.message : "Forecast or insight could not be loaded (chart is still valid)."
+      );
     } finally {
       setLoading(false);
     }
   }, [birthDate, birthName, displayName, system]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: defaults seed first chart
+  useEffect(() => {
+    void load();
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-12 sm:px-6">
@@ -95,10 +151,20 @@ export function DestinyDashboardClient() {
               <option value="chaldean">Chaldean</option>
             </select>
           </div>
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-4 space-y-2">
             <Button variant="primary" className="w-full sm:w-auto" onClick={() => void load()} disabled={loading}>
               {loading ? "Synthesizing…" : "Render chart"}
             </Button>
+            {error ? (
+              <p className="text-sm text-red-400/90" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {forecastWarning && !error ? (
+              <p className="text-sm text-amber-200/90" role="status">
+                {forecastWarning}
+              </p>
+            ) : null}
           </div>
         </CardContent>
       </Card>

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { parseBirthDate } from "@/lib/dates";
 import { chartRequestSchema } from "@/lib/validation";
-import { prisma } from "@/lib/prisma";
 import { computeOrLoadChart } from "@/services/chart.service";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
@@ -24,6 +24,7 @@ export async function POST(req: Request) {
 
     let profileId: string | undefined;
     if (body.persist) {
+      const { prisma } = await import("@/lib/prisma");
       const profile = await prisma.numerologyProfile.create({
         data: {
           userId: body.userId ?? null,

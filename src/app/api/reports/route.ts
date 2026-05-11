@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const schema = z.object({
   displayName: z.string().min(1),
